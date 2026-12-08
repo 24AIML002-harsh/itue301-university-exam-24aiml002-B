@@ -73,6 +73,14 @@ router.post('/appointments', ...patient, validateAppointment, async (req, res) =
   res.status(201).json(appointment);
 });
 
+router.get('/appointments/doctor', ...doctor, async (req, res) => {
+  const visits = await Appointment.find({ doctorId: req.user.id })
+    .sort({ date: -1, timeSlot: 1 })
+    .select('appointmentNo patientId date timeSlot visitType status fee')
+    .populate('patientId', 'name');
+  res.json(visits);
+});
+
 router.get('/appointments/my', ...patient, async (req, res) => {
   res.json(await Appointment.find({ patientId: req.user.id }).sort({ date: -1 }).populate('doctorId', 'name specialization'));
 });
