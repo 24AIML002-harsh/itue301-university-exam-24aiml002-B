@@ -22,7 +22,7 @@ export default function BookAppointmentPage() {
     return () => controller.abort();
   }, []);
   const selected = doctors.find(d => d._id === doctorId);
-  const fee = selected && Math.round(selected.consultationFee * (visitType === 'video' ? 0.8 : 1));
+  const fee = selected && (visitType === 'video' ? Math.round(selected.consultationFee * 0.8) : selected.consultationFee);
   async function submit(event) {
     event.preventDefault(); setBusy(true); setMessage('');
     try {

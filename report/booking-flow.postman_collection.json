@@ -1,0 +1,564 @@
+{
+  "info": {
+    "name": "MediSlot booking workflow",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1"
+    },
+    {
+      "key": "doctorEmail",
+      "value": ""
+    },
+    {
+      "key": "doctorPassword",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Load doctor directory",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/doctors",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Load doctor directory', () => pm.response.to.have.status(200));",
+              "pm.variables.set('date', new Date(Date.now() + 86400000 * 7).toISOString().slice(0,10));",
+              "pm.variables.set('suffix', pm.variables.replaceIn(\"{{$guid}}\"));",
+              "pm.variables.set('doctor', pm.response.json().find(d => d.name === 'Dr. Asha Shah')._id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Register owner",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"owner-{{suffix}}@example.test\",\n  \"password\": \"Practice-pass-123\",\n  \"name\": \"owner\",\n  \"phone\": \"9876543210\",\n  \"role\": \"admin\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Register owner', () => pm.response.to.have.status(201));",
+              "pm.expect(pm.response.json().role).to.equal('patient');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login owner",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"owner-{{suffix}}@example.test\",\n  \"password\": \"Practice-pass-123\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login owner', () => pm.response.to.have.status(200));",
+              "pm.variables.set('owner', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Register other",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"other-{{suffix}}@example.test\",\n  \"password\": \"Practice-pass-123\",\n  \"name\": \"other\",\n  \"phone\": \"9876543210\",\n  \"role\": \"admin\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Register other', () => pm.response.to.have.status(201));",
+              "pm.expect(pm.response.json().role).to.equal('patient');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login other",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"other-{{suffix}}@example.test\",\n  \"password\": \"Practice-pass-123\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login other', () => pm.response.to.have.status(200));",
+              "pm.variables.set('other', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login doctor",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{doctorEmail}}\",\n  \"password\": \"{{doctorPassword}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login doctor', () => pm.response.to.have.status(200));",
+              "pm.variables.set('clinician', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject invalid slot",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/appointments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"doctorId\": \"{{doctor}}\",\n  \"date\": \"{{date}}\",\n  \"timeSlot\": \"04:00\",\n  \"visitType\": \"video\",\n  \"fee\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Reject invalid slot', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Book video appointment",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/appointments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"doctorId\": \"{{doctor}}\",\n  \"date\": \"{{date}}\",\n  \"timeSlot\": \"09:00\",\n  \"visitType\": \"video\",\n  \"fee\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Book video appointment', () => pm.response.to.have.status(201));",
+              "pm.variables.set('id', pm.response.json()._id);",
+              "pm.expect(pm.response.json().fee).to.equal(400);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject double booking",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/appointments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{other}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"doctorId\": \"{{doctor}}\",\n  \"date\": \"{{date}}\",\n  \"timeSlot\": \"09:00\",\n  \"visitType\": \"video\",\n  \"fee\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Reject double booking', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject another patient cancellation",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/appointments/{{id}}/cancel",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{other}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Reject another patient cancellation', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cancel own booking",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/appointments/{{id}}/cancel",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cancel own booking', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rebook released slot",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/appointments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{other}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"doctorId\": \"{{doctor}}\",\n  \"date\": \"{{date}}\",\n  \"timeSlot\": \"09:00\",\n  \"visitType\": \"video\",\n  \"fee\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Rebook released slot', () => pm.response.to.have.status(201));",
+              "pm.variables.set('id', pm.response.json()._id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject skipped stage",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/appointments/{{id}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{clinician}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"completed\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Reject skipped stage', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Advance to checked-in",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/appointments/{{id}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{clinician}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"checked-in\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Advance to checked-in', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Advance to in-consultation",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/appointments/{{id}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{clinician}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"in-consultation\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Advance to in-consultation', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Advance to completed",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/appointments/{{id}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{clinician}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"completed\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Advance to completed', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List own appointments",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/appointments/my",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{other}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('List own appointments', () => pm.response.to.have.status(200));",
+              "pm.expect(pm.response.json()[0].doctorId.name).to.equal('Dr. Asha Shah');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject missing JWT",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/appointments/my",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Reject missing JWT', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Map invalid appointment identifier",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/appointments/invalid/cancel",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Map invalid appointment identifier', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

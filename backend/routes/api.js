@@ -17,6 +17,7 @@ const patient = [authGuard, authorize('patient')];
 const doctor = [authGuard, authorize('doctor')];
 const cache = new NodeCache({ stdTTL: 60 });
 const doctorKey = 'doctors:all';
+let directoryVersion = 0;
 
 router.post('/auth/register', async (req, res) => {
   const { name, email, password, phone } = req.body || {};
@@ -37,8 +38,10 @@ router.post('/auth/login', async (req, res) => {
 router.get('/doctors', async (req, res) => {
   const cached = cache.get(doctorKey);
   if (cached) return res.set('X-Cache', 'HIT').json(cached);
+  const version = directoryVersion;
   const doctors = await Doctor.find().sort({ name: 1 }).lean();
-  cache.set(doctorKey, doctors);
+  // A concurrent availability update may have invalidated this read.
+  if (version === directoryVersion) cache.set(doctorKey, doctors);
   res.set('X-Cache', 'MISS').json(doctors);
 });
 
@@ -48,6 +51,7 @@ router.patch('/doctors/:id', ...doctor, async (req, res) => {
   if (typeof isAvailable !== 'boolean') fail(400, 'Provide a Boolean isAvailable value.');
   const updated = await Doctor.findByIdAndUpdate(req.params.id, { isAvailable }, { new: true });
   if (!updated) fail(404, 'Doctor not found.');
+  directoryVersion++;
   cache.del(doctorKey);
   res.json(updated);
 });

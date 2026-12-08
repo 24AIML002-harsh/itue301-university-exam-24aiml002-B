@@ -23,10 +23,29 @@ From `frontend/`, run `npm ci`, copy `.env.example` to `.env`, and run `npm run 
 
 | Doctor Panel loading | Main JavaScript (bytes) | Separate panel (bytes) |
 |---|---:|---:|
-| Static import | 269,709 | — |
-| React.lazy | 270,731 | 310 |
+| Static import | 269,725 | — |
+| React.lazy | 270,747 | 310 |
 
 The lazy build defers the panel until its route renders. For this small panel, the loading machinery increases the main bundle by 1,022 bytes.
+
+## Measuring the doctor cache
+
+Import `report/cache-timings.postman_collection.json` into Postman. Set `doctorEmail` and `doctorPassword` locally to the seeded account and run the whole collection against a dedicated development instance. Each pair starts by saving the doctor's current availability to invalidate the cache. The collection checks each X-Cache header and prints three samples and the mean for each group in the Postman Console.
+
+| GET /doctors (ms) | Run 1 | Run 2 | Run 3 | Mean |
+|---|---:|---:|---:|---:|
+| MISS | 10 | 5 | 5 | 6.67 |
+| HIT | 2 | 2 | 6 | 3.33 |
+
+On the local development API, cached reads averaged about half the response time of reads from MongoDB across three pairs measured with Newman, Postman's collection runner.
+
+## Verification evidence
+
+The [booking workflow collection](report/booking-flow.postman_collection.json) and [cache collection](report/cache-timings.postman_collection.json) together exercise all eight endpoints against a freshly seeded development database. Run the booking collection once per fresh database because the completed visit retains its slot. Supply the same three collection variables used for cache testing. The [recorded HTTP results](report/api-verification.txt) include a successful booking, a slot conflict, cancellation followed by rebooking, and an invalid identifier.
+
+The [API log](report/api-console.txt) shows a video booking returning 201 in 28.8 ms before its reminder finished about two seconds later. The [appointments screenshot](report/screenshots/my-appointments.png) shows the patient view. The [production build output](report/verification-build.txt) and [throttled browser request trace](report/slow-3g-network.json) show the separate Doctor Panel chunk and its first request on the doctor route.
+
+The [build screenshot](report/screenshots/build-output.png) shows Vite emitting the separate chunk. Compare the Network panel [before doctor sign-in](report/screenshots/network-before-doctor.png) and [after the panel opens](report/screenshots/network-doctor.png). Chrome labels its slow mobile preset “3G” in this version.
 
 ## Richardson Maturity Model
 

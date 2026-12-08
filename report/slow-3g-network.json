@@ -1,0 +1,19 @@
+{
+  "latencyMs": 400,
+  "downloadBitsPerSecond": 500000,
+  "uploadBitsPerSecond": 500000,
+  "requests": [
+    {
+      "route": "/book",
+      "file": "/assets/index-C0ehzThR.js"
+    },
+    {
+      "route": "/book",
+      "file": "/assets/index-C4WcH1qS.css"
+    },
+    {
+      "route": "/doctor",
+      "file": "/assets/DoctorPanel-CCz0yJxp.js"
+    }
+  ]
+}

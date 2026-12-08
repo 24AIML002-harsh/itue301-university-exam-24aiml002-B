@@ -1,0 +1,304 @@
+{
+  "info": {
+    "name": "MediSlot doctor cache timings",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1"
+    },
+    {
+      "key": "doctorEmail",
+      "value": ""
+    },
+    {
+      "key": "doctorPassword",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Sign in as the seeded doctor",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{doctorEmail}}\",\n  \"password\": \"{{doctorPassword}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);",
+              "const result = pm.response.json();",
+              "pm.variables.set('doctorToken', result.token);",
+              "pm.variables.set('doctorId', result.user.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read current availability",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/doctors",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);",
+              "const doctor = pm.response.json().find(d => d._id === pm.variables.get('doctorId'));",
+              "pm.variables.set('available', doctor.isAvailable);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalidate directory cache 1",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/doctors/{{doctorId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{doctorToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"isAvailable\": {{available}}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "MISS sample 1",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/doctors",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);",
+              "pm.test('Expected MISS', () => pm.expect(pm.response.headers.get('X-Cache')).to.equal('MISS'));",
+              "pm.variables.set('MISS1', pm.response.responseTime);",
+              "console.log('MISS 1 (ms)', pm.response.responseTime);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "HIT sample 1",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/doctors",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);",
+              "pm.test('Expected HIT', () => pm.expect(pm.response.headers.get('X-Cache')).to.equal('HIT'));",
+              "pm.variables.set('HIT1', pm.response.responseTime);",
+              "console.log('HIT 1 (ms)', pm.response.responseTime);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalidate directory cache 2",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/doctors/{{doctorId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{doctorToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"isAvailable\": {{available}}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "MISS sample 2",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/doctors",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);",
+              "pm.test('Expected MISS', () => pm.expect(pm.response.headers.get('X-Cache')).to.equal('MISS'));",
+              "pm.variables.set('MISS2', pm.response.responseTime);",
+              "console.log('MISS 2 (ms)', pm.response.responseTime);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "HIT sample 2",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/doctors",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);",
+              "pm.test('Expected HIT', () => pm.expect(pm.response.headers.get('X-Cache')).to.equal('HIT'));",
+              "pm.variables.set('HIT2', pm.response.responseTime);",
+              "console.log('HIT 2 (ms)', pm.response.responseTime);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalidate directory cache 3",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/doctors/{{doctorId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{doctorToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"isAvailable\": {{available}}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "MISS sample 3",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/doctors",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);",
+              "pm.test('Expected MISS', () => pm.expect(pm.response.headers.get('X-Cache')).to.equal('MISS'));",
+              "pm.variables.set('MISS3', pm.response.responseTime);",
+              "console.log('MISS 3 (ms)', pm.response.responseTime);",
+              "console.log('MISS mean (ms)', [1,2,3].reduce((sum,i) => sum + Number(pm.variables.get('MISS' + i)), 0) / 3);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "HIT sample 3",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/doctors",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);",
+              "pm.test('Expected HIT', () => pm.expect(pm.response.headers.get('X-Cache')).to.equal('HIT'));",
+              "pm.variables.set('HIT3', pm.response.responseTime);",
+              "console.log('HIT 3 (ms)', pm.response.responseTime);",
+              "console.log('HIT mean (ms)', [1,2,3].reduce((sum,i) => sum + Number(pm.variables.get('HIT' + i)), 0) / 3);"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

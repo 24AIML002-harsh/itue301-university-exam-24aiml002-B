@@ -1,0 +1,29 @@
+GET /api/v1/doctors | 200 | Load doctor directory
+POST /api/v1/auth/register | 201 | Register owner
+POST /api/v1/auth/login | 200 | Login owner
+POST /api/v1/auth/register | 201 | Register other
+POST /api/v1/auth/login | 200 | Login other
+POST /api/v1/auth/login | 200 | Login doctor
+POST /api/v1/appointments | 400 | Reject invalid slot
+POST /api/v1/appointments | 201 | Book video appointment
+{"appointmentNo":"MS-180d3fab-2fb3-4a56-a40e-1fb6d52a388d","patientId":"6b17c750b82cb2b0e6bb8a3a","doctorId":"64a000000000000000000001","date":"2026-12-15T00:00:00.000Z","timeSlot":"09:00","visitType":"video","fee":400,"status":"booked","_id":"6b17c752b82cb2b0e6bb8a42","createdAt":"2026-12-08T09:01:06.429Z","updatedAt":"2026-12-08T09:01:06.429Z","__v":0}
+POST /api/v1/appointments | 409 | Reject double booking
+{"success":false,"message":"This time slot is already booked."}
+PATCH /api/v1/appointments/6b17c752b82cb2b0e6bb8a42/cancel | 403 | Reject another patient cancellation
+PATCH /api/v1/appointments/6b17c752b82cb2b0e6bb8a42/cancel | 200 | Cancel own booking
+POST /api/v1/appointments | 201 | Rebook released slot
+PATCH /api/v1/appointments/6b17c752b82cb2b0e6bb8a4c/status | 400 | Reject skipped stage
+PATCH /api/v1/appointments/6b17c752b82cb2b0e6bb8a4c/status | 200 | Advance to checked-in
+PATCH /api/v1/appointments/6b17c752b82cb2b0e6bb8a4c/status | 200 | Advance to in-consultation
+PATCH /api/v1/appointments/6b17c752b82cb2b0e6bb8a4c/status | 200 | Advance to completed
+GET /api/v1/appointments/my | 200 | List own appointments
+GET /api/v1/appointments/my | 401 | Reject missing JWT
+PATCH /api/v1/appointments/invalid/cancel | 400 | Map invalid appointment identifier
+{"success":false,"message":"Invalid identifier or field value."}
+
+MISS sample 1: 10 ms, X-Cache: MISS
+HIT sample 1: 2 ms, X-Cache: HIT
+MISS sample 2: 5 ms, X-Cache: MISS
+HIT sample 2: 2 ms, X-Cache: HIT
+MISS sample 3: 5 ms, X-Cache: MISS
+HIT sample 3: 6 ms, X-Cache: HIT
